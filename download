@@ -1,0 +1,13 @@
+# Untuk Apache. (Nginx tidak membaca file ini, lihat README)
+
+# Meneruskan header login ke PHP (dibutuhkan pada sebagian hosting PHP-FPM/CGI)
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+
+# Cadangan: tolak akses langsung ke file data & konfigurasi
+<FilesMatch "^(data\.php|config\.php|lib\.php)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+
+Options -Indexes

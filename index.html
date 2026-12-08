@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dashboard detektor stres: detak jantung, HRV, dan GSR.">
+  <title>Dashboard Stres</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#dashboard" aria-label="Dashboard stres">
+      <span class="brand-mark">S</span>
+      <span class="brand-name">STRESS <small>DETECTOR</small></span>
+    </a>
+
+    <p class="nav-label">MENU</p>
+    <nav class="navigation" aria-label="Navigasi utama">
+      <a class="nav-link active" href="#dashboard"><span aria-hidden="true">◫</span> Dashboard</a>
+      <a class="nav-link" href="#devices"><span aria-hidden="true">◉</span> Perangkat</a>
+      <a class="nav-link" href="#sensor-data"><span aria-hidden="true">⌁</span> Grafik</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="demo-note"><span class="status-dot"></span> ESP32 · MAX30102 + GSR</div>
+      <p>Alat edukasi/hobi, bukan alat medis.</p>
+    </div>
+  </aside>
+
+  <main class="main-content" id="dashboard">
+    <header class="topbar">
+      <button class="menu-button" id="menuButton" type="button" aria-label="Buka navigasi" aria-expanded="false">☰</button>
+      <div class="breadcrumb">Workspace <span>/</span> <strong>Dashboard</strong></div>
+      <div class="topbar-right"><span class="live-indicator"><span class="status-dot" id="connectionDot"></span> <span id="connectionStatus">MENGHUBUNGKAN</span></span><span class="avatar" aria-label="Pengguna">S</span></div>
+    </header>
+
+    <div class="page-content">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">MONITORING PERANGKAT</p>
+          <h1>Dashboard Stres</h1>
+          <p class="subtitle">Skor stres dihitung dari GSR, detak jantung, dan HRV dibanding kondisi rileks Anda.</p>
+        </div>
+        <div class="heading-date"><span aria-hidden="true">◷</span> <span id="currentDate"></span></div>
+      </section>
+
+      <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+
+      <section class="stats-grid" aria-label="Ringkasan pembacaan">
+        <article class="stat-card">
+          <div class="stat-icon icon-purple" aria-hidden="true">◉</div>
+          <div><p>Skor stres</p><strong id="stressValue">--</strong><span class="stat-caption" id="stressLevel">Belum ada data</span></div>
+          <span class="stat-trend" id="stressBadge">LIVE</span>
+        </article>
+        <article class="stat-card">
+          <div class="stat-icon icon-blue" aria-hidden="true">♥</div>
+          <div><p>Detak jantung</p><strong id="bpmValue">--<small> BPM</small></strong><span class="stat-caption">Rata-rata 5 detak terakhir</span></div>
+          <span class="stat-trend">BPM</span>
+        </article>
+        <article class="stat-card">
+          <div class="stat-icon icon-green" aria-hidden="true">∿</div>
+          <div><p>HRV (RMSSD)</p><strong id="rmssdValue">--<small> ms</small></strong><span class="stat-caption">Turun saat stres</span></div>
+          <span class="stat-trend">HRV</span>
+        </article>
+        <article class="stat-card">
+          <div class="stat-icon icon-orange" aria-hidden="true">⌁</div>
+          <div><p>GSR</p><strong id="gsrValue">--</strong><span class="stat-caption" id="lastUpdated">Data terakhir --:--:--</span></div>
+          <span class="stat-trend">GSR</span>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel chart-panel" id="sensor-data">
+          <div class="panel-heading">
+            <div><p class="eyebrow">PEMBACAAN REAL-TIME</p><h2 id="chartTitle">Grafik skor stres</h2><p class="panel-description">Diperbarui otomatis dari perangkat terpilih.</p></div>
+            <label class="select-wrap"><span class="visually-hidden">Pilih perangkat untuk grafik</span>
+              <select id="deviceSelect" aria-label="Pilih perangkat untuk grafik">
+                <option value="">Menunggu perangkat...</option>
+              </select>
+            </label>
+          </div>
+          <div class="chart-legend" aria-label="Pilih data grafik">
+            <div class="metric-tabs" id="metricTabs" role="group" aria-label="Data yang ditampilkan">
+              <button type="button" data-metric="stress" class="active">Skor stres</button>
+              <button type="button" data-metric="bpm">BPM</button>
+              <button type="button" data-metric="rmssd">HRV</button>
+              <button type="button" data-metric="gsr">GSR</button>
+            </div>
+            <button class="export-button" id="exportButton" type="button">↓ Ekspor CSV</button>
+          </div>
+          <div class="chart-wrap"><canvas id="sensorChart" role="img" aria-label="Grafik data stres dari perangkat"></canvas></div>
+          <div class="chart-footer"><span><span class="status-dot" id="dataStatusDot"></span><span id="dataStatus">Menunggu data perangkat</span></span><span id="chartCount">0 pembacaan</span></div>
+        </article>
+
+        <article class="panel devices-panel" id="devices">
+          <div class="panel-heading device-heading">
+            <div><p class="eyebrow">PILIHAN DEVICE ID</p><h2>Perangkat</h2></div>
+            <span class="device-total" id="deviceTotal">0 opsi</span>
+          </div>
+          <label class="search-box"><span aria-hidden="true">⌕</span><span class="visually-hidden">Cari perangkat</span><input id="deviceSearch" type="search" placeholder="Cari perangkat..." autocomplete="off"></label>
+          <ul class="device-list" id="deviceList"></ul>
+          <form class="device-send-form" id="deviceSendForm">
+            <p class="send-target">Kirim ke: <strong id="sendTarget">Pilih perangkat</strong></p>
+            <label>Kalibrasi ulang baseline</label>
+            <p class="send-help">Pakai saat kondisi Anda berubah (mis. pindah ruangan) atau skor terasa tidak akurat. Duduk tenang selama ±1 menit setelah menekan tombol.</p>
+            <button class="send-button" id="sendButton" type="submit" disabled>Kalibrasi ulang</button>
+            <p class="device-send-status" id="deviceSendStatus" role="status" aria-live="polite"></p>
+          </form>
+          <div class="device-list-footer">Daftar perangkat berasal dari device_id yang pernah mengirim data.</div>
+        </article>
+      </section>
+
+      <footer class="page-footer"><span>Dashboard Stres</span><span>Estimasi relatif terhadap baseline Anda, bukan diagnosis medis.</span></footer>
+    </div>
+  </main>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <script src="styles.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
